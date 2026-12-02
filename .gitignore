@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+instance/*.db
+node_modules/
+dist/
+.pytest_cache/
+
+learning_reference/

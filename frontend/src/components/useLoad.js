@@ -1,0 +1,19 @@
+// Reusable "load data from the API" helper (a Vue composable).
+// WHAT: gives a page `data`, `loading`, `error` and `reload()` for one GET endpoint.
+// WHY : every page loads data the same way; writing it once keeps pages short.
+import { ref, onMounted } from 'vue'
+import { api } from '../services/api'
+
+// Load GET `path` into `data`. Pages call reload() after changing something.
+export function useLoad(path, initial = []) {
+  const data = ref(initial), loading = ref(true), error = ref('')
+  // Fetch the data again, managing the loading/error flags.
+  async function reload() {
+    loading.value = true; error.value = ''
+    try { data.value = await api(typeof path === 'function' ? path() : path) }
+    catch (e) { error.value = e.message }
+    finally { loading.value = false }
+  }
+  onMounted(reload)
+  return { data, loading, error, reload }
+}
