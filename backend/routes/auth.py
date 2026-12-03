@@ -53,21 +53,25 @@ def role_required(role):
 
 @bp.post("/register")
 def register():
-    """WHAT: trekker self-registration (POST /api/auth/register).
-    WHY : only trekkers may sign up themselves; staff are created by admin and
-          the admin is seeded.
+    """WHAT: self-registration as a Trekker or as Trek Staff (POST /api/auth/register).
+    WHY : the registration page offers both. A trekker is active at once; a staff
+          registration is saved as Inactive, so the Admin must activate it before
+          that person can log in (Admin stays in control of who manages treks).
     HOW : validate fields -> refuse duplicate email (409) -> hash password ->
-          save with role forced to "user"."""
+          role = "staff" only if asked, otherwise "user" (so nobody can register
+          as admin, whatever they send)."""
     d = request.get_json(silent=True) or {}
     name, email, phone, pw = (str(d.get(k, "")).strip() for k in ("name", "email", "phone", "password"))
     if not name or "@" not in email or len(pw) < 6 or not phone.isdigit() or len(phone) != 10:
         return jsonify(error="Please fill all fields correctly."), 400
     if User.query.filter_by(email=email).first():
         return jsonify(error="Email already registered."), 409
-    db.session.add(User(name=name, email=email, phone=phone, role="user", status="Active",
-                        password_hash=generate_password_hash(pw)))   # role is forced to "user": nobody can self-register as admin
+    role = "staff" if d.get("role") == "staff" else "user"      # any other value (e.g. "admin") becomes "user"
+    status = "Inactive" if role == "staff" else "Active"        # staff wait for Admin approval
+    db.session.add(User(name=name, email=email, phone=phone, role=role, status=status,
+                        password_hash=generate_password_hash(pw)))
     db.session.commit()
-    return jsonify(ok=True), 201
+    return jsonify(ok=True, role=role, status=status), 201
 
 
 @bp.post("/login")

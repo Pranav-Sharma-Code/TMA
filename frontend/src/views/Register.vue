@@ -1,12 +1,13 @@
 <script setup>
-// Screen 2 - Trekker registration (only trekkers can self-register).
+// Screen 2 - Registration as a Trekker or as Trek Staff (staff accounts wait for Admin approval).
 // HOW : validate in the browser for quick feedback; the backend validates again (authoritative).
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../services/api'
 
 const router = useRouter()
-const f = ref({ name: '', email: '', phone: '', password: '', confirm: '' })
+const f = ref({ role: 'user', name: '', email: '', phone: '', password: '', confirm: '' })
+const done = ref('')
 const error = ref(''), busy = ref(false)
 
 // Validate the form, call the API, then redirect on success or show the error.
@@ -18,7 +19,8 @@ async function submit() {
   busy.value = true
   try {
     const { confirm, ...body } = f.value
-    await api('/auth/register', { method: 'POST', body })
+    const res = await api('/auth/register', { method: 'POST', body })
+    if (res.role === 'staff') { done.value = 'Registered. The Admin must activate your staff account before you can log in.'; return }
     router.push('/login')
   } catch (e) { error.value = e.message } finally { busy.value = false }
 }
@@ -26,9 +28,12 @@ async function submit() {
 <template>
   <div class="row justify-content-center"><div class="col-md-5">
     <div class="card shadow-sm"><div class="card-body">
-      <h3 class="mb-3">Trekker Registration</h3>
+      <h3 class="mb-3">Registration</h3>
+      <div v-if="done" class="alert alert-success">{{ done }} <router-link to="/login">Go to login</router-link></div>
       <div v-if="error" class="alert alert-danger">{{ error }}</div>
-      <form @submit.prevent="submit">
+      <form v-if="!done" @submit.prevent="submit">
+        <div class="mb-2"><label class="form-label">Register as</label>
+          <select v-model="f.role" class="form-select"><option value="user">Trekker</option><option value="staff">Trek Staff</option></select></div>
         <div class="mb-2"><label class="form-label">Name</label><input v-model="f.name" class="form-control" required></div>
         <div class="mb-2"><label class="form-label">Email</label><input v-model="f.email" type="email" class="form-control" required></div>
         <div class="mb-2"><label class="form-label">Contact number</label><input v-model="f.phone" class="form-control" required></div>

@@ -32,3 +32,11 @@ def test_trekker_cannot_self_register_as_admin(api):
     api.call("post", "/api/auth/register", name="Evil", email="e@x.com", phone="9876543210", password="secret1", role="admin")
     token = api.login("e@x.com", "secret1")
     assert api.call("get", "/api/admin/dashboard", token)[0] == 403
+
+
+def test_staff_registration_needs_admin_activation(api, admin):
+    api.call("post", "/api/auth/register", name="St", email="st@x.com", phone="9876543210", password="secret1", role="staff")
+    assert api.call("post", "/api/auth/login", email="st@x.com", password="secret1")[0] == 403   # Inactive
+    sid = [s for s in api.call("get", "/api/admin/staff", admin)[1] if s["email"] == "st@x.com"][0]["id"]
+    api.call("post", f"/api/admin/staff/{sid}/status", admin, status="Active")
+    assert api.call("post", "/api/auth/login", email="st@x.com", password="secret1")[0] == 200
