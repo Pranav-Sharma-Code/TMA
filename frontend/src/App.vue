@@ -22,11 +22,10 @@ function logout() { session.clear(); router.push('/login') }
 </script>
 
 <template>
-  <nav v-if="showNav" class="navbar navbar-expand-md navbar-dark bg-success">
+  <nav v-if="showNav" class="navbar">
     <div class="container">
       <span class="navbar-brand">TMA</span>
-      <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
-      <div id="nav" class="collapse navbar-collapse">
+      <div class="navbar-menu">
         <ul class="navbar-nav me-auto">
           <li v-for="[label, to] in links" :key="to" class="nav-item">
             <router-link class="nav-link" :to="to">{{ label }}</router-link>

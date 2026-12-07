@@ -1,5 +1,5 @@
 # TMA V2 - Trekking Management Application
-Flask + Vue 3 + Bootstrap + SQLite + Redis/Celery.
+Flask + Vue 3 + plain CSS + SQLite + Redis/Celery.
 
 ## Setup (once)
 ```

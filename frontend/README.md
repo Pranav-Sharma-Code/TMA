@@ -1,6 +1,6 @@
 # Frontend - what we use and free resources to learn it
 
-Stack: Vue 3 (`<script setup>`) + Vue Router + Bootstrap, built with Vite. Plain ES6 JavaScript, no TypeScript.
+Stack: Vue 3 (`<script setup>`) + Vue Router + our own plain CSS (`src/style.css`), built with Vite. Plain ES6 JavaScript, no TypeScript.
 Run: `npm install` then `npm run dev` (http://localhost:5173, API calls to `/api` are proxied to Flask on :5000).
 
 ## Where each thing is in this folder
@@ -20,8 +20,8 @@ Links are given as search terms because video URLs change and I could not verify
    Search: `JavaScript ES6 full course` (freeCodeCamp.org, Traversy Media), `JavaScript fetch async await` (Web Dev Simplified).
 2. **HTML + CSS basics** - forms, tables, flexbox.
    Search: `HTML CSS crash course` (Traversy Media, freeCodeCamp.org).
-3. **Bootstrap 5** - grid (`row`/`col`), cards, forms, buttons, alerts, tables, navbar.
-   Search: `Bootstrap 5 crash course` (Traversy Media, freeCodeCamp.org). Docs: https://getbootstrap.com/docs
+3. **Plain CSS** - selectors, box model, flexbox, media queries (all used in `src/style.css`).
+   Search: `CSS crash course` (Traversy Media), `CSS flexbox tutorial` (Web Dev Simplified). Docs: https://developer.mozilla.org/docs/Web/CSS
 4. **Vue 3 basics** - `ref`, `computed`, `v-if`, `v-for`, `v-model`, `@click`, props, emits.
    Search: `Vue 3 crash course` (Traversy Media), `Vue 3 tutorial for beginners` (The Net Ninja, freeCodeCamp.org). Docs: https://vuejs.org/guide
 5. **Vue through CDN (no build tool)** - the brief allows this; Jinja may only be the entry page.

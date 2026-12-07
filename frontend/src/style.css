@@ -1,0 +1,104 @@
+/* Our own plain CSS (no framework). One rule per class used in the .vue files. */
+
+/* ---------- Basics ---------- */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; font-size: 15px; line-height: 1.5; color: #222; background: #fff; }
+h3, h5, h6 { margin: 0 0 12px; }
+p { margin: 0 0 12px; }
+a { color: #1b6b3a; }
+.container { max-width: 1100px; margin: 0 auto; padding-left: 12px; padding-right: 12px; }
+
+/* ---------- Top navigation (wraps onto new lines on small screens) ---------- */
+.navbar { background: #198754; color: #fff; padding-top: 8px; padding-bottom: 8px; }
+.navbar .container { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.navbar-brand { font-size: 20px; font-weight: bold; }
+.navbar-menu { display: flex; flex: 1; flex-wrap: wrap; align-items: center; }
+.navbar-nav { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; margin: 0 auto 0 0; padding: 0; }
+.nav-link { color: #fff; text-decoration: none; }
+.nav-link:hover, .nav-link.router-link-exact-active { text-decoration: underline; }
+
+/* ---------- Layout: row of columns (full width on phones) ---------- */
+.row { display: flex; flex-wrap: wrap; margin: 0 -8px; }
+.row > * { width: 100%; padding: 0 8px; }
+.row.g-2 { row-gap: 8px; }
+.row.g-3 { row-gap: 16px; }
+.col-6 { width: 50%; }
+@media (min-width: 768px) {
+  .col-md-2 { width: 16.66%; }
+  .col-md-3 { width: 25%; }
+  .col-md-4 { width: 33.33%; }
+  .col-md-5 { width: 41.66%; }
+}
+
+/* ---------- Card ---------- */
+.card { border: 1px solid #ddd; border-radius: 6px; background: #fff; }
+.card-body { padding: 16px; }
+.shadow-sm { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
+
+/* ---------- Forms ---------- */
+.form-label { display: block; margin-bottom: 4px; }
+.form-control, .form-select { display: block; width: 100%; padding: 6px 10px; border: 1px solid #bbb; border-radius: 4px; font: inherit; background: #fff; }
+.form-control-sm { padding: 3px 8px; font-size: 13px; }
+
+/* ---------- Buttons ---------- */
+.btn { display: inline-block; padding: 6px 14px; border: 1px solid #bbb; border-radius: 4px; background: #fff; color: #222; font: inherit; text-decoration: none; cursor: pointer; }
+.btn:hover { opacity: 0.85; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-sm { padding: 3px 8px; font-size: 13px; }
+.btn-success { background: #198754; border-color: #198754; color: #fff; }
+.btn-secondary { background: #6c757d; border-color: #6c757d; color: #fff; }
+.btn-dark { background: #212529; border-color: #212529; color: #fff; }
+.btn-outline-success { border-color: #198754; color: #198754; }
+.btn-outline-danger { border-color: #dc3545; color: #dc3545; }
+.btn-outline-primary { border-color: #0d6efd; color: #0d6efd; }
+.btn-outline-secondary { border-color: #6c757d; color: #6c757d; }
+.btn-outline-light { background: transparent; border-color: #fff; color: #fff; }
+
+/* ---------- Messages, badges, tables ---------- */
+.alert { padding: 10px 14px; margin-bottom: 14px; border-radius: 4px; }
+.alert-success { background: #d1e7dd; color: #0f5132; }
+.alert-danger { background: #f8d7da; color: #842029; }
+.alert-info { background: #cff4fc; color: #055160; }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; color: #fff; }
+.bg-success { background: #198754; }
+.bg-danger { background: #dc3545; }
+.bg-secondary { background: #6c757d; }
+.bg-dark { background: #212529; }
+.bg-info { background: #0dcaf0; color: #000; }
+.bg-warning { background: #ffc107; color: #000; }
+
+.table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+.table th, .table td { padding: 8px; border-bottom: 1px solid #ddd; text-align: left; }
+.table.align-middle td { vertical-align: middle; }
+.table-responsive { overflow-x: auto; }
+
+/* ---------- Loading spinner ---------- */
+.spinner-border { display: inline-block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Small helpers ---------- */
+.d-flex { display: flex; }
+.flex-row { flex-direction: row; }
+.flex-wrap { flex-wrap: wrap; }
+.align-items-center { align-items: center; }
+.justify-content-center { justify-content: center; }
+.gap-2 { gap: 8px; }
+.w-100 { width: 100%; }
+.w-auto { width: auto; }
+.h-100 { height: 100%; }
+.text-center { text-align: center; }
+.text-muted { color: #6c757d; }
+.text-nowrap { white-space: nowrap; }
+.fs-2 { font-size: 30px; }
+.mb-0 { margin-bottom: 0; }
+.mb-1 { margin-bottom: 4px; }
+.mb-2 { margin-bottom: 8px; }
+.mb-3 { margin-bottom: 16px; }
+.mb-4 { margin-bottom: 24px; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 16px; }
+.me-1 { margin-right: 4px; }
+.me-2 { margin-right: 8px; }
+.me-3 { margin-right: 16px; }
+.py-4 { padding-top: 24px; padding-bottom: 24px; }
