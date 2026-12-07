@@ -7,6 +7,7 @@ HOW : values are read from the .env file / environment variables; if missing,
       a safe local default is used.
 """
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -20,6 +21,8 @@ class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-secret-key-change-me-0123456789")
     # Used to sign login tokens; if someone knew it they could fake tokens -> keep it secret.
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-only-jwt-secret-change-me-0123456789")
+    # How long a login lasts. The library default is only 15 minutes, which logs people out mid-demo.
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=8)
     # SQLite file inside instance/ (requirement: SQLite only).
     SQLALCHEMY_DATABASE_URI = os.getenv(
         "DATABASE_URL", f"sqlite:///{(ROOT / 'instance' / 'tma.db').as_posix()}"

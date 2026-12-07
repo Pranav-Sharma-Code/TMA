@@ -7,8 +7,8 @@ HOW : Flask calls task.delay(...) -> message goes to Redis -> worker picks it up
       "beat" is Celery's clock that queues the daily/monthly jobs on schedule.
 Run (3 terminals, Redis running):
     python app.py
-    celery -A tasks.jobs.celery worker --loglevel=info -P solo      (-P solo is needed on Windows)
-    celery -A tasks.jobs.celery beat --loglevel=info                (scheduler for daily/monthly jobs)
+    python -m celery -A tasks.jobs.celery worker --loglevel=info -P solo      (-P solo is needed on Windows)
+    python -m celery -A tasks.jobs.celery beat --loglevel=info                (scheduler for daily/monthly jobs)
 """
 import csv
 from datetime import date, timedelta

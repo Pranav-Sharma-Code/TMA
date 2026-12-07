@@ -28,6 +28,12 @@ export async function api(path, { method = 'GET', body } = {}) {
   })
   let data = null
   try { data = await res.json() } catch { /* no body */ }
+  // 401 while logged in = the token expired or is invalid -> forget it and ask to log in again.
+  // (A wrong password on the login page is also 401, so that call is left alone.)
+  if (res.status === 401 && session.token && path !== '/auth/login') {
+    session.clear()
+    window.location.assign('/login')
+  }
   if (!res.ok) {
     const err = new Error((data && data.error) || `Request failed (${res.status})`)
     err.status = res.status

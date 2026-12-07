@@ -21,11 +21,12 @@ _client = None   # one shared Redis connection, created on first use
 def _redis():
     """WHAT: return the Redis client.
     WHY : connecting is slow, so we connect once and reuse it.
-    HOW : lazily create it (Redis on this computer, default port) the first time it is needed."""
+    HOW : lazily create it from REDIS_URL the first time it is needed."""
     global _client
     if _client is None:
-        _client = redis.Redis(host="localhost", port=6379, db=0,
-                              decode_responses=True, socket_connect_timeout=1)
+        _client = redis.Redis.from_url(
+            current_app.config["REDIS_URL"], decode_responses=True, socket_connect_timeout=1
+        )
     return _client
 
 

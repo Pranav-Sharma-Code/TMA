@@ -1,5 +1,5 @@
 # TMA V2 - Trekking Management Application
-Flask + Vue 3 + plain CSS + SQLite + Redis/Celery.
+Flask + Vue 3 + Bootstrap + SQLite + Redis/Celery.
 
 ## Setup (once)
 ```
@@ -15,8 +15,8 @@ If SQLAlchemy fails with "Application Control policy blocked": `pip install --no
 ```
 python backend/app.py                                              # API  :5000
 cd frontend && npm run dev                                         # UI   :5173
-cd backend && celery -A tasks.jobs.celery worker -P solo --loglevel=info
-cd backend && celery -A tasks.jobs.celery beat --loglevel=info
+cd backend && python -m celery -A tasks.jobs.celery worker -P solo --loglevel=info
+cd backend && python -m celery -A tasks.jobs.celery beat --loglevel=info
 ```
 DB tables and the single Admin are created automatically at start-up.
 

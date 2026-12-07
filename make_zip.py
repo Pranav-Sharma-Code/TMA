@@ -20,7 +20,7 @@ ZIP_PATH = ROOT / f"{PROJECT_NAME}.zip"
 EXCLUDE_DIRS = {".venv", "node_modules", "dist", "__pycache__", ".pytest_cache",
                 ".git", ".idea", ".vscode", "learning_reference", "exports"}
 # Files never packed: secrets, local DB, compiled files, the brief, this script, the ZIP.
-EXCLUDE_FILES = {".env", "make_zip.py", ZIP_PATH.name}
+EXCLUDE_FILES = {".env", "make_zip.py", "DOCKER_REDIS_GUIDE.md", ZIP_PATH.name}
 EXCLUDE_SUFFIXES = {".pyc", ".db", ".sqlite", ".sqlite3", ".docx", ".zip", ".log"}
 
 

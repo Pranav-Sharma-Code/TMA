@@ -11,7 +11,7 @@ Commit to GitHub after every phase (the course checks your history).
 **Build:** project folder with `frontend/`, `backend/`, `instance/`, `requirements.txt`, `README.md`, `.env.example`, `.gitignore`.
 **How:**
 1. `python -m venv .venv`, activate it, `pip install Flask Flask-SQLAlchemy Flask-CORS Flask-JWT-Extended python-dotenv redis celery pytest`.
-2. `npm create vite@latest frontend` (Vue, JavaScript), then `npm install vue-router`.
+2. `npm create vite@latest frontend` (Vue, JavaScript), then `npm install bootstrap vue-router`.
 3. Put secrets in `.env`, list only names in `.env.example`.
 **Check:** `python app.py` prints a Flask server; `npm run dev` shows the Vue page.
 
@@ -73,7 +73,7 @@ Commit to GitHub after every phase (the course checks your history).
 **Check:** with Redis + worker + beat running, click Export and get the file.
 
 ## Phase 8 - Frontend (4-5 days, can start after Phase 2)
-**Learn first:** ES6, plain CSS (box model, flexbox, media queries), Vue 3 Composition API (`<script setup>`, `ref`, `computed`), Vue Router, `fetch` with `Authorization: Bearer`.
+**Learn first:** ES6, Bootstrap grid and components, Vue 3 Composition API (`<script setup>`, `ref`, `computed`), Vue Router, `fetch` with `Authorization: Bearer`.
 **Build:** the 12 wireframe screens: Login, Register, Admin x4, Staff x2, Trekker x3.
 **How:**
 1. `services/api.js`: one fetch wrapper that adds the token and throws readable errors.
@@ -96,7 +96,7 @@ Commit to GitHub after every phase (the course checks your history).
 
 ## Learn-before-build order (short version)
 1. Python + ES6 JavaScript
-2. HTML/CSS (flexbox)
+2. HTML/CSS + Bootstrap
 3. SQL + SQLAlchemy -> **Phase 1**
 4. Flask + JWT + decorators -> **Phase 2, 3, 4**
 5. Transactions/concurrency -> **Phase 5**
