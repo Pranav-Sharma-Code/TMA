@@ -11,6 +11,7 @@ const { data: staff } = useLoad('/admin/staff')
 const q = ref(''), msg = ref(''), err = ref('')
 const blank = () => ({ id: null, name: '', location: '', difficulty: 'Easy', duration: 1, slots: 10, start_date: '', end_date: '', staff_id: '' })
 const form = ref(blank())
+const today = new Date().toLocaleDateString('en-CA')   // local date as YYYY-MM-DD
 
 const shown = computed(() => treks.value.filter(t => (t.name + t.location).toLowerCase().includes(q.value.toLowerCase())))
 
@@ -18,6 +19,7 @@ const shown = computed(() => treks.value.filter(t => (t.name + t.location).toLow
 async function save() {
   err.value = ''; msg.value = ''
   const f = form.value
+  if (!f.id && f.start_date < today) { err.value = 'Start date cannot be in the past.'; return }
   if (f.end_date < f.start_date) { err.value = 'End date must be on/after start date.'; return }
   try {
     await api(f.id ? `/admin/treks/${f.id}` : '/admin/treks', { method: f.id ? 'PUT' : 'POST', body: f })
@@ -39,7 +41,7 @@ async function setStatus(t, status) {
     <div class="col-md-2"><select v-model="form.difficulty" class="form-select"><option>Easy</option><option>Moderate</option><option>Hard</option></select></div>
     <div class="col-md-2"><input v-model.number="form.duration" type="number" min="1" class="form-control" placeholder="Days" required></div>
     <div class="col-md-2"><input v-model.number="form.slots" type="number" min="1" class="form-control" placeholder="Slots" required></div>
-    <div class="col-md-3"><input v-model="form.start_date" type="date" class="form-control" required></div>
+    <div class="col-md-3"><input v-model="form.start_date" type="date" :min="form.id ? null : today" class="form-control" required></div>
     <div class="col-md-3"><input v-model="form.end_date" type="date" class="form-control" required></div>
     <div class="col-md-4"><select v-model="form.staff_id" class="form-select"><option value="">— Assign staff —</option><option v-for="s in staff" :key="s.id" :value="s.id">{{ s.name }}</option></select></div>
     <div class="col-md-2"><button class="btn btn-success w-100">{{ form.id ? 'Update' : 'Create' }}</button></div>

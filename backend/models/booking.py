@@ -1,6 +1,6 @@
 from datetime import date
 
-from .db import db
+from . import db
 
 
 class Booking(db.Model):

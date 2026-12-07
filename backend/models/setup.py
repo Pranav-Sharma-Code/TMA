@@ -1,6 +1,6 @@
 from werkzeug.security import generate_password_hash
 
-from .db import db
+from . import db
 from .user import User
 
 

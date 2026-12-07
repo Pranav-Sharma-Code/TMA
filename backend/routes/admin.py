@@ -38,11 +38,14 @@ def trek_dict(t):
     }
 
 
-def read_trek_form(data):
+def read_trek_form(data, old_start=None):
     """WHAT: validate trek form data from the request.
     WHY : backend validation is authoritative - never trust what the browser sends.
     HOW : convert types (int, date) inside try/except, then check rules (difficulty,
-          slots >= 1, end >= start, staff exists). Returns (clean_data, None) or (None, error).
+          slots >= 1, start not in the past, end >= start, staff exists).
+          old_start = the trek's saved start date when editing, so an old trek can still
+          be edited as long as its start date is not changed to another past date.
+          Returns (clean_data, None) or (None, error).
     """
     """Validate trek input (backend validation is the authoritative one)."""
     try:
@@ -61,6 +64,8 @@ def read_trek_form(data):
         return None, "Difficulty must be Easy, Moderate or Hard."
     if f["duration"] < 1 or f["slots"] < 1:
         return None, "Duration and slots must be at least 1."
+    if f["start_date"] < date.today() and f["start_date"] != old_start:
+        return None, "Start date cannot be in the past."
     if f["end_date"] < f["start_date"]:
         return None, "End date must be on/after start date."
     staff_id = data.get("staff_id") or None
@@ -128,7 +133,7 @@ def update_trek(tid):
     trek = db.session.get(Trek, tid)
     if not trek:
         return err("Trek not found", 404)
-    f, e = read_trek_form(request.get_json(silent=True) or {})
+    f, e = read_trek_form(request.get_json(silent=True) or {}, old_start=trek.start_date)
     if e:
         return err(e)
     booked = Booking.query.filter_by(trek_id=tid, status="Booked").count()

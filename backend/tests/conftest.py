@@ -5,6 +5,7 @@ Admin seed credentials below must match what YOUR init_db seeds.
 import os
 import sys
 import tempfile
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -60,7 +61,7 @@ def open_trek(api, admin):
     api.call("post", "/api/admin/staff", admin, name="Sam", email="s@x.com", phone="9999999999", password="secret1")
     staff_id = api.call("get", "/api/admin/staff", admin)[1][0]["id"]
     _, t = api.call("post", "/api/admin/treks", admin, name="Kedar", location="UK", difficulty="Easy",
-                    duration=3, slots=2, start_date="2026-12-01", end_date="2026-12-03", staff_id=staff_id)
+                    duration=3, slots=2, start_date=str(date.today() + timedelta(days=10)), end_date=str(date.today() + timedelta(days=12)), staff_id=staff_id)
     for s in ("Approved", "Open"):
         api.call("post", f"/api/admin/treks/{t['id']}/status", admin, status=s)
     return t["id"], api.login("s@x.com", "secret1")

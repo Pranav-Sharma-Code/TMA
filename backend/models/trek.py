@@ -1,8 +1,9 @@
-from .db import db
+from . import db
 
 
 class Trek(db.Model):
-    """WHAT: a trekking event that trekkers can book.
+    """
+    WHAT: a trekking event that trekkers can book.
 
     WHY : central entity of the app - admin creates it, staff manage it,
           trekkers book it.
