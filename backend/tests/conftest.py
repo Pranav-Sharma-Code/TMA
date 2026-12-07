@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
+import redis
 
 BACKEND = os.getenv("TMA_BACKEND", str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, BACKEND)
@@ -20,8 +21,9 @@ ADMIN_EMAIL, ADMIN_PASSWORD = "admin@tma.local", "admin123"
 def client():
     from config.settings import Config
     Config.SQLALCHEMY_DATABASE_URI = "sqlite:///" + os.path.join(tempfile.mkdtemp(), "t.db").replace("\\", "/")
-    Config.REDIS_URL = "redis://localhost:1/0"  # unreachable on purpose
     from app import create_app
+    from services import cache
+    cache._client = redis.Redis(port=1)   # unreachable on purpose, so tests never use your real Redis
     return create_app().test_client()
 
 
