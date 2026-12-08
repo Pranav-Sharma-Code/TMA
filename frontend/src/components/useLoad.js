@@ -6,14 +6,31 @@ import { api } from '../services/api'
 
 // Load GET `path` into `data`. Pages call reload() after changing something.
 export function useLoad(path, initial = []) {
-  const data = ref(initial), loading = ref(true), error = ref('')
+  const data = ref(initial)
+  const loading = ref(true)
+  const error = ref('')
+
   // Fetch the data again, managing the loading/error flags.
   async function reload() {
-    loading.value = true; error.value = ''
-    try { data.value = await api(typeof path === 'function' ? path() : path) }
-    catch (e) { error.value = e.message }
-    finally { loading.value = false }
+    loading.value = true
+    error.value = ''
+
+    try {
+      const endpoint = typeof path === 'function' ? path() : path
+      data.value = await api(endpoint)
+    } catch (e) {
+      error.value = e.message
+    } finally {
+      loading.value = false
+    }
   }
+
   onMounted(reload)
-  return { data, loading, error, reload }
+
+  return {
+    data,
+    loading,
+    error,
+    reload,
+  }
 }
