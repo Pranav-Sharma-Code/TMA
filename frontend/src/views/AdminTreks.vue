@@ -5,6 +5,7 @@ import AsyncState from '../components/AsyncState.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { useLoad } from '../components/useLoad'
 import { api } from '../services/api'
+import { notify } from '../services/notify'
 
 const {
   data: treks,
@@ -16,8 +17,6 @@ const {
 const { data: staff } = useLoad('/admin/staff')
 
 const q = ref('')
-const msg = ref('')
-const err = ref('')
 
 function blank() {
   return {
@@ -42,48 +41,38 @@ const shown = computed(() => {
 
 // Validate, then send the form to the API (POST to create, PUT to update) and refresh.
 async function save() {
-  err.value = ''
-  msg.value = ''
-
   const f = form.value
 
   if (!f.id && f.start_date < today) {
-    err.value = 'Start date cannot be in the past.'
+    notify('Start date cannot be in the past.', 'danger')
     return
   }
 
   if (f.end_date < f.start_date) {
-    err.value = 'End date must be on/after start date.'
+    notify('End date must be on/after start date.', 'danger')
     return
   }
 
   try {
     const path = f.id ? `/admin/treks/${f.id}` : '/admin/treks'
     const method = f.id ? 'PUT' : 'POST'
-
-    await api(path, {
-      method,
-      body: f,
-    })
-
-    msg.value = 'Saved.'
+    await api(path, { method, body: f })
+    notify(`Trek ${f.name} saved.`)
     form.value = blank()
-    reload()
+    await reload()
   } catch (e) {
-    err.value = e.message
+    notify(e.message, 'danger')
   }
 }
 
-// Change status (approve/open/close or activate/deactivate/blacklist) via the API, then reload the list.
+// Approve / open / close a trek via the API, then reload the list.
 async function setStatus(t, status) {
   try {
-    await api(`/admin/treks/${t.id}/status`, {
-      method: 'POST',
-      body: { status },
-    })
-    reload()
+    await api(`/admin/treks/${t.id}/status`, { method: 'POST', body: { status } })
+    notify(`${t.name} is now ${status}.`)
+    await reload()
   } catch (e) {
-    err.value = e.message
+    notify(e.message, 'danger')
   }
 }
 </script>
@@ -92,20 +81,6 @@ async function setStatus(t, status) {
   <h3>
     Manage Treks
   </h3>
-
-  <div
-    v-if="msg"
-    class="alert alert-success"
-  >
-    {{ msg }}
-  </div>
-
-  <div
-    v-if="err"
-    class="alert alert-danger"
-  >
-    {{ err }}
-  </div>
 
   <form
     class="card card-body mb-4 row g-2 flex-row"

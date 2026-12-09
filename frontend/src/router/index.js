@@ -16,10 +16,10 @@ const routes = [
   { path: '/admin/treks', component: v('AdminTreks'), meta: { role: 'admin' } },
   { path: '/admin/staff', component: v('AdminStaff'), meta: { role: 'admin' } },
   { path: '/admin/users', component: v('AdminUsers'), meta: { role: 'admin' } },
-  { path: '/admin/reports', component: v('AdminReports'), meta: { role: 'admin' } },
-  // Staff
+  { path: '/admin/reports', component: v('AdminReports'), meta: { role: 'admin' } },  // Staff
   { path: '/staff', component: v('StaffDashboard'), meta: { role: 'staff' } },
   { path: '/staff/treks/:id', component: v('StaffTrek'), meta: { role: 'staff' } },
+  { path: '/staff/profile', component: v('Profile'), meta: { role: 'staff' } },
   // Trekker
   { path: '/user', component: v('UserDashboard'), meta: { role: 'user' } },
   { path: '/user/treks', component: v('BrowseTreks'), meta: { role: 'user' } },

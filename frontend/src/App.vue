@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { session } from './services/api'
+import { toast } from './services/notify'
 
 const route = useRoute()
 const router = useRouter()
@@ -19,6 +20,7 @@ const menus = {
   ],
   staff: [
     ['Dashboard', '/staff'],
+    ['Profile', '/staff/profile'],
   ],
   user: [
     ['Dashboard', '/user'],
@@ -104,4 +106,18 @@ function logout() {
   <main class="container py-4">
     <router-view />
   </main>
+
+  <div
+    v-if="toast.text"
+    class="position-fixed top-0 end-0 p-3"
+    style="z-index: 1080; max-width: 420px"
+  >
+    <div
+      class="alert shadow mb-0"
+      :class="`alert-${toast.type}`"
+      role="alert"
+    >
+      {{ toast.text }}
+    </div>
+  </div>
 </template>

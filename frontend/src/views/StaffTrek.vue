@@ -6,6 +6,7 @@ import AsyncState from '../components/AsyncState.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { useLoad } from '../components/useLoad'
 import { api } from '../services/api'
+import { notify } from '../services/notify'
 
 const id = useRoute().params.id
 
@@ -17,23 +18,15 @@ const {
 } = useLoad(`/staff/treks/${id}`, { participants: [] })
 
 const slots = ref(null)
-const err = ref('')
-const msg = ref('')
 
 // Run a staff action on this trek (update slots or status) and reload the trek.
 async function act(path, body) {
-  err.value = ''
-  msg.value = ''
-
   try {
-    await api(`/staff/treks/${id}${path}`, {
-      method: 'POST',
-      body,
-    })
-    msg.value = 'Updated.'
-    reload()
+    await api(`/staff/treks/${id}${path}`, { method: 'POST', body })
+    notify('Trek updated.')
+    await reload()
   } catch (e) {
-    err.value = e.message
+    notify(e.message, 'danger')
   }
 }
 </script>
@@ -55,20 +48,6 @@ async function act(path, body) {
     <p class="text-muted">
       {{ t.location }} · {{ t.difficulty }} · {{ t.duration }} days · {{ t.start_date }} → {{ t.end_date }}
     </p>
-
-    <div
-      v-if="msg"
-      class="alert alert-success"
-    >
-      {{ msg }}
-    </div>
-
-    <div
-      v-if="err"
-      class="alert alert-danger"
-    >
-      {{ err }}
-    </div>
 
     <div class="d-flex flex-wrap gap-2 mb-4 align-items-center">
       <span>

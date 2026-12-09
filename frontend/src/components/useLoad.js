@@ -10,9 +10,9 @@ export function useLoad(path, initial = []) {
   const loading = ref(true)
   const error = ref('')
 
-  // Fetch the data again, managing the loading/error flags.
+  // Fetch the data again. The spinner shows only on the first load; later
+  // reloads (after a button action) update the list in place without blinking.
   async function reload() {
-    loading.value = true
     error.value = ''
 
     try {

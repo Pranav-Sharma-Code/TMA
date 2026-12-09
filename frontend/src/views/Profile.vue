@@ -1,31 +1,33 @@
 <script setup>
-// Trekker profile: edit name and contact number (email is the login id, so read-only).
+// My Profile - used by trekkers AND staff: edit name and contact number
+// (email is the login id, so read-only).
+// The API path follows the role: /user/profile or /staff/profile.
 import { ref } from 'vue'
 import AsyncState from '../components/AsyncState.vue'
 import { useLoad } from '../components/useLoad'
-import { api } from '../services/api'
+import { api, session } from '../services/api'
+import { notify } from '../services/notify'
+
+const path = `/${session.role}/profile`
 
 const {
   data: p,
   loading,
   error,
-} = useLoad('/user/profile', {})
+} = useLoad(path, {})
 
-const msg = ref('')
-const err = ref('')
+const saving = ref(false)
 
-// Validate, then send the form to the API (POST to create, PUT to update) and refresh.
+// Validate, then send the form to the API and show the result as a toast.
 async function save() {
-  err.value = ''
-  msg.value = ''
-
   if (!/^\d{10}$/.test(p.value.phone || '')) {
-    err.value = 'Contact number must be 10 digits.'
+    notify('Contact number must be 10 digits.', 'danger')
     return
   }
 
+  saving.value = true
   try {
-    await api('/user/profile', {
+    await api(path, {
       method: 'PUT',
       body: {
         name: p.value.name,
@@ -33,9 +35,11 @@ async function save() {
       },
     })
     localStorage.setItem('name', p.value.name)
-    msg.value = 'Profile updated.'
+    notify('Profile updated.')
   } catch (e) {
-    err.value = e.message
+    notify(e.message, 'danger')
+  } finally {
+    saving.value = false
   }
 }
 </script>
@@ -49,20 +53,6 @@ async function save() {
     :loading="loading"
     :error="error"
   >
-    <div
-      v-if="msg"
-      class="alert alert-success"
-    >
-      {{ msg }}
-    </div>
-
-    <div
-      v-if="err"
-      class="alert alert-danger"
-    >
-      {{ err }}
-    </div>
-
     <form
       class="card card-body"
       style="max-width: 480px"
@@ -101,8 +91,15 @@ async function save() {
         >
       </div>
 
-      <button class="btn btn-success">
-        Save
+      <button
+        class="btn btn-success"
+        :disabled="saving"
+      >
+        <span
+          v-if="saving"
+          class="spinner-border spinner-border-sm me-1"
+        ></span>
+        {{ saving ? 'Saving...' : 'Save' }}
       </button>
     </form>
   </AsyncState>

@@ -42,15 +42,38 @@ export async function api(path, { method = 'GET', body } = {}) {
   return data
 }
 
-// Download a protected file (sends the token, unlike a plain link).
-// Download a protected file: fetch it WITH the token, then save it via a temporary link
-// (a plain link would not send the token and the server would refuse it).
-export async function download(url, filename) {
+// Wait for a background (Celery) job: ask `path` every 2 seconds until the job
+// is no longer "pending", then return the final reply ({status: 'done' | 'failed', ...}).
+// Gives up after about a minute - a job that never starts means no Celery worker is running.
+export async function waitForJob(path) {
+  for (let i = 0; i < 30; i++) {
+    await new Promise(resolve => setTimeout(resolve, 2000))
+    const reply = await api(path)
+    if (reply.status !== 'pending') return reply
+  }
+  throw new Error('This is taking too long - is the Celery worker running?')
+}
+
+// Fetch a protected file WITH the token (a plain link would not send it,
+// so the server would refuse it).
+async function fetchProtected(url) {
   const res = await fetch(url, { headers: { Authorization: `Bearer ${session.token}` } })
-  if (!res.ok) throw new Error('Download failed')
+  if (!res.ok) throw new Error('Could not load the file')
+  return res
+}
+
+// Save a protected file to the user's Downloads.
+export async function download(url, filename) {
+  const res = await fetchProtected(url)
   const a = document.createElement('a')
   a.href = URL.createObjectURL(await res.blob())
   a.download = filename
   a.click()
   URL.revokeObjectURL(a.href)
+}
+
+// Read a protected file as text (used to show the monthly report on the page).
+export async function fetchText(url) {
+  const res = await fetchProtected(url)
+  return res.text()
 }

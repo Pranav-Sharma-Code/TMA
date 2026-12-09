@@ -4,7 +4,8 @@ import { ref, computed } from 'vue'
 import AsyncState from '../components/AsyncState.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { useLoad } from '../components/useLoad'
-import { api, session, download } from '../services/api'
+import { api, session, download, waitForJob } from '../services/api'
+import { notify } from '../services/notify'
 
 const {
   data: bookings,
@@ -17,60 +18,46 @@ const current = computed(() => {
   return bookings.value.filter(b => b.status === 'Booked')
 })
 
-const msg = ref('')
-const err = ref('')
+const cancellingId = ref(null)   // booking being cancelled right now (shows a spinner)
+const exporting = ref(false)     // true from click until the CSV is downloaded or fails
 
 // Cancel one of my bookings; the backend gives the slot back.
 async function cancel(b) {
-  err.value = ''
+  if (!confirm(`Cancel your booking for ${b.trek}?`)) return
+  cancellingId.value = b.id
 
   try {
     await api(`/user/bookings/${b.id}/cancel`, {
       method: 'POST',
     })
-    reload()
+    notify(`Booking for ${b.trek} cancelled.`)
+    await reload()
   } catch (e) {
-    err.value = e.message
+    notify(e.message, 'danger')
+  } finally {
+    cancellingId.value = null
   }
 }
 
-// Start the background CSV export job; the backend returns a job id at once.
+// CSV export runs as a background job:
+// 1. ask the backend to start it  2. wait until it is done  3. download the file.
 async function exportCsv() {
-  err.value = ''
-  msg.value = ''
+  exporting.value = true
 
   try {
-    const { job_id } = await api('/user/export', {
-      method: 'POST',
-    })
-    msg.value = 'Export started. You will be alerted when it is ready.'
-    poll(job_id)
+    const { job_id } = await api('/user/export', { method: 'POST' })
+    notify('Export started - your CSV will download when it is ready.', 'info')
+
+    const job = await waitForJob(`/user/export/${job_id}`)
+    if (job.status === 'failed') throw new Error('Export failed.')
+
+    await download(job.url, 'trek_history.csv')
+    notify('Your CSV export is ready.')
   } catch (e) {
-    err.value = e.message
+    notify(e.message, 'danger')
+  } finally {
+    exporting.value = false
   }
-}
-
-// Ask the server every 2 seconds if the export job is finished; when done, alert + download.
-function poll(job) {
-  const timer = setInterval(async () => {
-    try {
-      const r = await api(`/user/export/${job}`)
-
-      if (r.status === 'done') {
-        clearInterval(timer)
-        msg.value = 'Your CSV export is ready.'
-        download(r.url, 'trek_history.csv')
-      }
-
-      if (r.status === 'failed') {
-        clearInterval(timer)
-        msg.value = ''
-        err.value = 'Export failed.'
-      }
-    } catch {
-      clearInterval(timer)
-    }
-  }, 2000)
 }
 </script>
 
@@ -78,20 +65,6 @@ function poll(job) {
   <h3>
     Welcome, {{ session.name }}
   </h3>
-
-  <div
-    v-if="msg"
-    class="alert alert-info"
-  >
-    {{ msg }}
-  </div>
-
-  <div
-    v-if="err"
-    class="alert alert-danger"
-  >
-    {{ err }}
-  </div>
 
   <div class="mb-3">
     <router-link
@@ -103,9 +76,14 @@ function poll(job) {
 
     <button
       class="btn btn-outline-secondary"
+      :disabled="exporting"
       @click="exportCsv"
     >
-      Export history (CSV)
+      <span
+        v-if="exporting"
+        class="spinner-border spinner-border-sm me-1"
+      ></span>
+      {{ exporting ? 'Preparing CSV...' : 'Export history (CSV)' }}
     </button>
   </div>
 
@@ -138,9 +116,14 @@ function poll(job) {
 
             <button
               class="btn btn-sm btn-outline-danger"
+              :disabled="cancellingId !== null"
               @click="cancel(b)"
             >
-              Cancel booking
+              <span
+                v-if="cancellingId === b.id"
+                class="spinner-border spinner-border-sm me-1"
+              ></span>
+              {{ cancellingId === b.id ? 'Cancelling...' : 'Cancel booking' }}
             </button>
           </div>
         </div>

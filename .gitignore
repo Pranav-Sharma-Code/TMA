@@ -6,6 +6,7 @@ instance/*.db
 node_modules/
 dist/
 .pytest_cache/
+*.log
 
 learning_reference/
 *.zip

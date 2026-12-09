@@ -9,7 +9,7 @@ HOW : Flask puts a job on the Celery queue (in Redis) and returns a job id at
 from flask import Blueprint, jsonify, send_from_directory
 
 from routes.auth import role_required, current_user
-from tasks.jobs import export_csv, celery, EXPORT_DIR
+from tasks.jobs import export_csv, celery, queue, EXPORT_DIR
 
 bp = Blueprint("export", __name__, url_prefix="/api/user")
 
@@ -18,9 +18,11 @@ bp = Blueprint("export", __name__, url_prefix="/api/user")
 @role_required("user")
 def start():
     """WHAT: queue a CSV export for the logged-in trekker.
-    HOW : .delay() = "put on the queue and return immediately"; 202 = accepted,
-          still processing."""
-    job = export_csv.delay(current_user().id)
+    HOW : queue() puts the job in Redis and returns immediately.
+          202 = accepted, still processing; 503 = Redis is not running."""
+    job = queue(export_csv, current_user().id)
+    if not job:
+        return jsonify(error="Export service is unavailable right now (is Docker/Redis running?)"), 503
     return jsonify(job_id=job.id), 202
 
 

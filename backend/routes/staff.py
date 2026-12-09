@@ -1,6 +1,7 @@
 """Trek Staff API (/api/staff/...).
 
-WHAT: staff see and manage ONLY the treks the Admin assigned to them.
+WHAT: staff see and manage ONLY the treks the Admin assigned to them, and can
+      edit their own profile.
 WHY : requirement 3.2 + business rule "only the assigned staff may manage a trek".
 HOW : every route uses @role_required("staff"), and every route that takes a
       trek id goes through my_trek_or_none() (ownership check) -> 403 otherwise.
@@ -10,6 +11,7 @@ from flask import Blueprint, jsonify, request
 from models import db, Trek, Booking
 from routes.auth import role_required, current_user
 from services.cache import cache_invalidate
+from services.profile import profile_dict, save_profile
 
 bp = Blueprint("staff", __name__, url_prefix="/api/staff")
 
@@ -31,7 +33,6 @@ def my_trek_or_none(tid):
     WHY : without this, staff could manage someone else's trek by changing the id in the URL.
     HOW : compare trek.staff_id with the logged-in user's id; return None if it does not match.
     """
-    """Ownership check used by EVERY staff endpoint that takes a trek id."""
     trek = db.session.get(Trek, tid)
     if trek and trek.staff_id == current_user().id:
         return trek
@@ -117,3 +118,21 @@ def update_status(tid):
     db.session.commit()
     cache_invalidate("treks:open")
     return jsonify(trek_dict(trek))
+
+
+# ---------- profile (shared rules live in services/profile.py) ----------
+@bp.get("/profile")
+@role_required("staff")
+def get_profile():
+    """WHAT: return my profile details for the Profile page."""
+    return jsonify(profile_dict(current_user()))
+
+
+@bp.put("/profile")
+@role_required("staff")
+def update_profile():
+    """WHAT: update my name and contact number (email is the login id, so it stays)."""
+    error = save_profile(current_user(), request.get_json(silent=True) or {})
+    if error:
+        return err(error)
+    return jsonify(profile_dict(current_user()))

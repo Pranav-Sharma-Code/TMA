@@ -32,3 +32,10 @@ class Config:
     REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
     # How long cached trek data lives before Redis deletes it automatically (requirement: expiry).
     CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", "300"))
+    # Email (SMTP): used by Celery jobs to send the daily reminder and the monthly
+    # admin report. Left blank, sending is skipped (see services/mailer.py).
+    SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USERNAME = os.getenv("SMTP_USERNAME", "")
+    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+    SMTP_FROM = os.getenv("SMTP_FROM", "") or SMTP_USERNAME

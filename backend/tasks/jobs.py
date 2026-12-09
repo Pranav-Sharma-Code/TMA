@@ -19,15 +19,38 @@ from celery.schedules import crontab
 
 from config.settings import Config
 
-# broker = where jobs are queued; backend = where results/status are stored. Both Redis.
-celery = Celery("tma", broker=Config.REDIS_URL, backend=Config.REDIS_URL)
 EXPORT_DIR = Path(__file__).resolve().parents[2] / "instance" / "exports"
 
-# Schedule for `celery beat`: crontab works like Linux cron.
+# 1. The Celery app. broker = where jobs are queued; backend = where job
+#    results/status are stored. Both are the same Redis.
+celery = Celery("tma", broker=Config.REDIS_URL, backend=Config.REDIS_URL)
+
+# 2. If Redis is down, give up after ONE quick try instead of retrying.
+#    Celery's default is to retry ~20 times, which froze the Book button for
+#    ~100 seconds when Docker was not running.
+NO_RETRY = {"max_retries": 0, "interval_start": 0, "interval_step": 0, "interval_max": 0}
+celery.conf.task_publish_retry = False
+celery.conf.broker_connection_timeout = 1
+celery.conf.broker_transport_options = {"retry_policy": NO_RETRY, "socket_connect_timeout": 1}
+celery.conf.result_backend_transport_options = {"retry_policy": NO_RETRY, "socket_connect_timeout": 1}
+
+# 3. Schedule for `celery beat`: crontab works like Linux cron.
 celery.conf.beat_schedule = {
     "daily-reminders": {"task": "tasks.jobs.send_reminders", "schedule": crontab(hour=8, minute=0)},
     "monthly-report": {"task": "tasks.jobs.monthly_report", "schedule": crontab(day_of_month=1, hour=9, minute=0)},
 }
+
+
+def queue(task, *args):
+    """WHAT: start a background job; return the job, or None if Redis is down.
+    WHY : a web request (booking, export) must never crash or hang just because
+          Docker/Redis is not running.
+    HOW : task.delay() puts the job in Redis; any error is printed, not raised."""
+    try:
+        return task.delay(*args)
+    except Exception as e:
+        print(f"[jobs] could not queue {task.name}: {e} (is Docker/Redis running?)")
+        return None
 
 
 def _app():
@@ -38,6 +61,30 @@ def _app():
           (app.py -> routes/export.py -> tasks/jobs.py -> app.py)."""
     from app import create_app
     return create_app()
+
+
+@celery.task(name="tasks.jobs.send_booking_confirmation", ignore_result=True)
+def send_booking_confirmation(booking_id):
+    """WHAT: email a trekker that their booking is confirmed.
+    WHY : sending an email takes a few seconds; doing it here (in the worker)
+          means the Book button answers immediately.
+    HOW : book() in routes/user.py queues this with the booking id; the worker
+          loads the booking from the DB and emails the trekker.
+          ignore_result=True: nobody checks this job's status, so Celery
+          doesn't need to store a result for it."""
+    from models import db, Booking
+    from services.mailer import send_email
+    with _app().app_context():
+        b = db.session.get(Booking, booking_id)
+        if not b:
+            return False
+        send_email(
+            b.user.email,
+            f"Booking confirmed: {b.trek.name}",
+            f"Hi {b.user.name},\n\nYour booking for '{b.trek.name}' at {b.trek.location} is confirmed.\n"
+            f"Trek dates: {b.trek.start_date} to {b.trek.end_date}.\n\n- TMA",
+        )
+        return True
 
 
 @celery.task(name="tasks.jobs.export_csv")
@@ -58,19 +105,25 @@ def export_csv(user_id):
         return path.name
 
 
-@celery.task(name="tasks.jobs.send_reminders")
+@celery.task(name="tasks.jobs.send_reminders", ignore_result=True)
 def send_reminders():
-    """WHAT: remind trekkers whose trek starts in 2 days.
+    """WHAT: remind trekkers whose trek starts tomorrow (1 day out).
     WHY : requirement - daily reminder about upcoming treks.
     HOW : runs every day at 08:00 (beat) -> finds active bookings whose trek
-          start_date is today+2 -> notifies each user.
-    NOTE: currently prints; the requirement wants email / SMS / Google Chat."""
+          start_date is today+1 -> emails each user (services/mailer.py).
+          ignore_result=True: nobody checks this job's status."""
     from models import Booking, Trek
+    from services.mailer import send_email
     with _app().app_context():
-        soon = date.today() + timedelta(days=2)
+        soon = date.today() + timedelta(days=1)
         rows = Booking.query.join(Trek).filter(Booking.status == "Booked", Trek.start_date == soon).all()
         for b in rows:
-            print(f"REMINDER to {b.user.email}: {b.trek.name} starts on {b.trek.start_date}")
+            send_email(
+                b.user.email,
+                f"Reminder: {b.trek.name} starts on {b.trek.start_date}",
+                f"Hi {b.user.name},\n\nYour trek '{b.trek.name}' at {b.trek.location} starts on "
+                f"{b.trek.start_date}. Make sure you're ready!\n\n- TMA",
+            )
         return len(rows)
 
 
@@ -78,13 +131,14 @@ def send_reminders():
 def monthly_report():
     """WHAT: monthly activity report for the Admin.
     WHY : requirement - on the 1st of each month: treks conducted, participating
-          users, popular treks, as HTML.
+          users, popular treks, as HTML, emailed to the Admin.
     HOW : three aggregate queries (COUNT, COUNT DISTINCT, GROUP BY + ORDER BY
-          count) -> build a small HTML page -> save it.
-    NOTE: currently saved to a file; the requirement wants it emailed to the Admin."""
-    from models import Booking, Trek
+          count) -> build a small HTML page -> save a copy, then email it to
+          every Admin user (services/mailer.py)."""
+    from models import Booking, Trek, User
     from sqlalchemy import func
     from models import db
+    from services.mailer import send_email
     with _app().app_context():
         done = Trek.query.filter_by(status="Completed").count()
         users = db.session.query(func.count(func.distinct(Booking.user_id))).scalar()
@@ -94,4 +148,6 @@ def monthly_report():
                f"<ul>{''.join(f'<li>{n} ({c})</li>' for n, c in popular)}</ul>"
         EXPORT_DIR.mkdir(parents=True, exist_ok=True)
         (EXPORT_DIR / "monthly_report.html").write_text(html)
+        for admin in User.query.filter_by(role="admin").all():
+            send_email(admin.email, "TMA - Monthly Admin Report", html, html=True)
         return "ok"

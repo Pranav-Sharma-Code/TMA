@@ -5,6 +5,7 @@ import { ref, computed } from 'vue'
 import AsyncState from '../components/AsyncState.vue'
 import { useLoad } from '../components/useLoad'
 import { api } from '../services/api'
+import { notify } from '../services/notify'
 
 const {
   data: treks,
@@ -19,8 +20,7 @@ const f = ref({
   duration: '',
 })
 
-const msg = ref('')
-const err = ref('')
+const bookingId = ref(null)   // id of the trek being booked right now (shows a spinner)
 
 const shown = computed(() => {
   return treks.value.filter((t) => {
@@ -33,22 +33,24 @@ const shown = computed(() => {
 
 // Book a trek. The backend decides (Open? slots left? already booked?) and returns an error if not allowed.
 async function book(t) {
-  err.value = ''
-  msg.value = ''
+  bookingId.value = t.id
 
   try {
     await api(`/user/treks/${t.id}/book`, {
       method: 'POST',
     })
-    msg.value = `Booked ${t.name}!`
-    reload()
+    notify(`Booked ${t.name}! A confirmation email is on its way.`)
+    await reload()
   } catch (e) {
-    err.value = e.message
+    notify(e.message, 'danger')
+  } finally {
+    bookingId.value = null
   }
 }
 
 // Label for the Book button: explains why it's disabled, if it is.
 function bookLabel(t) {
+  if (bookingId.value === t.id) return 'Booking...'
   if (t.booked) return 'Already booked'
   if (t.status !== 'Open') return 'Not open'
   if (t.available_slots < 1) return 'Full'
@@ -56,7 +58,7 @@ function bookLabel(t) {
 }
 
 function bookDisabled(t) {
-  return t.status !== 'Open' || t.available_slots < 1 || t.booked
+  return bookingId.value !== null || t.status !== 'Open' || t.available_slots < 1 || t.booked
 }
 </script>
 
@@ -64,20 +66,6 @@ function bookDisabled(t) {
   <h3>
     Browse Treks
   </h3>
-
-  <div
-    v-if="msg"
-    class="alert alert-success"
-  >
-    {{ msg }}
-  </div>
-
-  <div
-    v-if="err"
-    class="alert alert-danger"
-  >
-    {{ err }}
-  </div>
 
   <div class="row g-2 mb-3">
     <div class="col-md-5">
@@ -142,6 +130,10 @@ function bookDisabled(t) {
               :disabled="bookDisabled(t)"
               @click="book(t)"
             >
+              <span
+                v-if="bookingId === t.id"
+                class="spinner-border spinner-border-sm me-1"
+              ></span>
               {{ bookLabel(t) }}
             </button>
           </div>

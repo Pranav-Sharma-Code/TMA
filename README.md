@@ -11,6 +11,13 @@ copy .env.example .env
 ```
 If SQLAlchemy fails with "Application Control policy blocked": `pip install --no-binary sqlalchemy --force-reinstall --no-deps sqlalchemy`
 
+### Email (optional)
+Daily reminders and the monthly admin report are sent by email. Fill in `SMTP_*` in `.env`
+(see the comments in `.env.example` for a Gmail App Password) to actually send them; left
+blank, the jobs still run and just print/save the report instead of emailing it. The monthly
+report goes to the email on the Admin account. Emails are sent by the Celery worker, so Redis
+and the worker must both be running.
+
 ## Run (separate terminals, Redis running)
 ```
 python backend/app.py                                              # API  :5000

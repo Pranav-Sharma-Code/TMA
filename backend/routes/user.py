@@ -12,6 +12,8 @@ from flask import Blueprint, jsonify, request
 from models import db, Trek, Booking
 from routes.auth import role_required, current_user
 from services.cache import cached, cache_invalidate
+from services.profile import profile_dict, save_profile
+from tasks.jobs import send_booking_confirmation, queue
 
 bp = Blueprint("user", __name__, url_prefix="/api/user")
 
@@ -57,7 +59,8 @@ def book(tid):
              The database runs it as a single step, so if two people race for the last
              slot only one UPDATE matches a row; the other gets rowcount 0 -> refused.
           3. insert the Booking and commit (both together = one transaction)
-          4. clear the cache so everyone sees the new slot count.
+          4. clear the cache so everyone sees the new slot count
+          5. queue a confirmation email (Celery - does not block this response).
     """
     user = current_user()
     trek = db.session.get(Trek, tid)
@@ -76,9 +79,11 @@ def book(tid):
         db.session.rollback()
         return err("This trek is not open or has no free slots.", 409)
 
-    db.session.add(Booking(user_id=user.id, trek_id=tid, date=date.today(), status="Booked"))
+    booking = Booking(user_id=user.id, trek_id=tid, date=date.today(), status="Booked")
+    db.session.add(booking)
     db.session.commit()
     cache_invalidate("treks:open")
+    queue(send_booking_confirmation, booking.id)
     return jsonify(ok=True), 201
 
 
@@ -116,27 +121,19 @@ def cancel(bid):
     return jsonify(ok=True)
 
 
-# ---------- profile ----------
+# ---------- profile (shared rules live in services/profile.py) ----------
 @bp.get("/profile")
 @role_required("user")
 def get_profile():
     """WHAT: return my profile details for the Profile page."""
-    u = current_user()
-    return jsonify(name=u.name, email=u.email, phone=u.phone)
+    return jsonify(profile_dict(current_user()))
 
 
 @bp.put("/profile")
 @role_required("user")
 def update_profile():
-    """WHAT: update my name and contact number.
-    WHY : email is the login id, so it is not editable here.
-    HOW : validate on the backend (name required, phone 10 digits), then save.
-    """
-    d = request.get_json(silent=True) or {}
-    name, phone = str(d.get("name", "")).strip(), str(d.get("phone", "")).strip()
-    if not name or not (phone.isdigit() and len(phone) == 10):
-        return err("Name is required and contact must be 10 digits.")
-    u = current_user()
-    u.name, u.phone = name, phone
-    db.session.commit()
-    return jsonify(name=u.name, email=u.email, phone=u.phone)
+    """WHAT: update my name and contact number (email is the login id, so it stays)."""
+    error = save_profile(current_user(), request.get_json(silent=True) or {})
+    if error:
+        return err(error)
+    return jsonify(profile_dict(current_user()))

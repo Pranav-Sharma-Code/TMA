@@ -8,12 +8,13 @@ HOW : each function reads/validates JSON, changes the DB through the models,
 """
 from datetime import date
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, send_from_directory
 from werkzeug.security import generate_password_hash
 
 from models import db, User, Trek, Booking
 from routes.auth import role_required
 from services.cache import cache_invalidate
+from tasks.jobs import monthly_report, celery, queue, EXPORT_DIR
 
 bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
@@ -243,6 +244,41 @@ def user_status(uid):
     return _set_status(uid, "user")
 
 
+@bp.delete("/staff/<int:uid>")
+@role_required("admin")
+def delete_staff(uid):
+    """WHAT: permanently delete a staff account.
+    HOW : unassign their treks first (staff_id -> NULL) so no trek points at a
+          missing user; Admin can then assign those treks to someone else."""
+    u = db.session.get(User, uid)
+    if not u or u.role != "staff":
+        return err("Not found", 404)
+    Trek.query.filter_by(staff_id=uid).update({"staff_id": None})
+    db.session.delete(u)
+    db.session.commit()
+    cache_invalidate("treks:open")
+    return jsonify(ok=True)
+
+
+@bp.delete("/users/<int:uid>")
+@role_required("admin")
+def delete_user(uid):
+    """WHAT: permanently delete a trekker account.
+    WHY : unlike Blacklist, this also removes their booking history.
+    HOW : give back the slot held by each active booking, delete their booking
+          rows, then the account - all in one commit."""
+    u = db.session.get(User, uid)
+    if not u or u.role != "user":
+        return err("Not found", 404)
+    for b in Booking.query.filter_by(user_id=uid, status="Booked").all():
+        Trek.query.filter_by(id=b.trek_id).update({"available_slots": Trek.available_slots + 1})
+    Booking.query.filter_by(user_id=uid).delete()
+    db.session.delete(u)
+    db.session.commit()
+    cache_invalidate("treks:open")
+    return jsonify(ok=True)
+
+
 # ---------- reports ----------
 @bp.get("/reports")
 @role_required("admin")
@@ -262,6 +298,38 @@ def reports():
         bookings_by_status=bookings_by_status,
         popular_treks=[{"name": n, "bookings": c} for n, c in popular],
     )
+
+
+@bp.post("/reports/monthly")
+@role_required("admin")
+def trigger_monthly_report():
+    """WHAT: make + email the monthly report now, instead of waiting for the 1st.
+    HOW : queue the same Celery job that beat runs; return its id so the page
+          can check when it is done (same pattern as the CSV export).
+          503 = Redis is not running, so the job could not be queued."""
+    job = queue(monthly_report)
+    if not job:
+        return jsonify(error="Report service is unavailable right now (is Docker/Redis running?)"), 503
+    return jsonify(job_id=job.id), 202
+
+
+@bp.get("/reports/monthly/<job_id>")
+@role_required("admin")
+def monthly_report_status(job_id):
+    """WHAT: report a monthly-report job's state: pending / done / failed."""
+    r = celery.AsyncResult(job_id)
+    if r.state == "SUCCESS":
+        return jsonify(status="done", url="/api/admin/reports/monthly/file")
+    if r.state == "FAILURE":
+        return jsonify(status="failed")
+    return jsonify(status="pending")
+
+
+@bp.get("/reports/monthly/file")
+@role_required("admin")
+def monthly_report_file():
+    """WHAT: serve the most recently generated monthly report (HTML, viewed inline)."""
+    return send_from_directory(EXPORT_DIR, "monthly_report.html")
 
 
 @bp.get("/bookings")
