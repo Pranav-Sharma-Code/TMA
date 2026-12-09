@@ -15,10 +15,11 @@ defineProps({
 <template>
   <div
     v-if="loading"
-    class="text-center text-muted py-4"
+    class="d-flex justify-content-center align-items-center py-4 text-muted"
   >
-    <div class="spinner-border spinner-border-sm"></div>
+    <div class="spinner-border spinner-border-sm">
     Loading...
+    </div>
   </div>
 
   <div

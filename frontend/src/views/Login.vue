@@ -50,7 +50,7 @@ async function submit() {
 <template>
   <div class="row justify-content-center">
     <div class="col-md-5">
-      <div class="card shadow-sm">
+      <div class="card">
         <div class="card-body">
           <h3 class="mb-3">
             Trekking Management — Login
